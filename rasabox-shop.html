@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RasaBox — Ceylon Bites, Shipped</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14261F;
+    --ink-soft:#1E362B;
+    --paper:#F7EFDD;
+    --paper-dim:#EFE4C9;
+    --turmeric:#E8A33D;
+    --chili:#C1432D;
+    --cinnamon:#8A5636;
+    --sage:#5C7A63;
+    --line: rgba(247,239,221,0.14);
+    --shadow: 0 20px 50px rgba(0,0,0,0.35);
+    --ember-glow: 0 10px 30px rgba(193,67,45,0.35);
+    --plate-glow: radial-gradient(circle at 32% 28%, #FFF6E4 0%, var(--paper) 46%, var(--paper-dim) 100%);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 12% -6%, rgba(232,163,61,0.10), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 18%, rgba(193,67,45,0.08), transparent 55%),
+      var(--ink);
+    color:var(--paper);
+    font-family:'Inter',sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    position:relative;
+  }
+  body::before{
+    content:'';
+    position:fixed; inset:0; pointer-events:none; z-index:1; opacity:0.05; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  h1,h2,h3,.display{ font-family:'Fraunces',serif; font-weight:600; letter-spacing:-0.01em; }
+  .mono{ font-family:'IBM Plex Mono',monospace; letter-spacing:0.02em; }
+  a{ color:inherit; text-decoration:none; }
+  .wrap{ max-width:1120px; margin:0 auto; padding:0 28px; }
+  button{ font-family:inherit; }
+
+  /* ---------- NAV ---------- */
+  nav{ position:sticky; top:0; z-index:40; background:rgba(20,38,31,0.9); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  nav .wrap{ display:flex; align-items:center; justify-content:space-between; padding:16px 28px; gap:20px; }
+  .brand{ display:flex; align-items:center; gap:10px; font-size:1.15rem; flex-shrink:0; }
+  .brand .dot{ width:9px;height:9px;border-radius:50%;background:var(--chili); }
+  .nav-links{ display:flex; gap:6px; align-items:center; }
+  .nav-links a{
+    font-size:0.86rem; font-weight:600; color:var(--paper-dim); padding:8px 14px; border-radius:100px;
+    transition:color .15s ease, background .15s ease; cursor:pointer;
+  }
+  .nav-links a:hover{ color:var(--paper); background:rgba(247,239,221,0.06); }
+  .nav-links a.active{ color:var(--ink); background:var(--turmeric); }
+  .nav-right{ display:flex; align-items:center; gap:10px; }
+  .cart-btn{
+    display:flex; align-items:center; gap:8px; background:var(--turmeric); color:var(--ink);
+    border:none; padding:10px 16px; border-radius:100px; font-weight:600; font-size:0.88rem; cursor:pointer;
+    transition:transform .15s ease;
+  }
+  .cart-btn:hover{ transform:translateY(-1px); }
+  .cart-count{
+    background:var(--ink); color:var(--turmeric); border-radius:50%; min-width:20px; height:20px;
+    display:inline-flex; align-items:center; justify-content:center; font-size:0.72rem; font-family:'IBM Plex Mono',monospace;
+  }
+  .nav-burger{ display:none; background:none; border:none; color:var(--paper); font-size:1.4rem; cursor:pointer; }
+
+  /* ---------- PAGES ---------- */
+  .page{ display:none; }
+  .page.active{ display:block; }
+
+  /* ---------- HERO (shop page) ---------- */
+  header.hero{ padding:80px 0 64px; position:relative; overflow:hidden; }
+  .hero-grid{ display:grid; grid-template-columns:1.15fr 0.85fr; gap:56px; align-items:center; }
+  .eyebrow{ text-transform:uppercase; font-size:0.72rem; letter-spacing:0.16em; color:var(--turmeric); margin-bottom:18px; display:flex; align-items:center; gap:8px; }
+  .eyebrow::before{ content:''; width:6px; height:6px; border-radius:50%; background:var(--chili); box-shadow:0 0 0 3px rgba(193,67,45,0.2); flex-shrink:0; }
+  h1.headline{ font-size:clamp(2.2rem, 5vw, 3.4rem); line-height:1.05; margin:0 0 20px; }
+  h1.headline em{ font-style:italic; color:var(--turmeric); text-shadow:0 0 28px rgba(232,163,61,0.35); }
+  .sub{ font-size:1.02rem; color:var(--paper-dim); max-width:46ch; margin-bottom:30px; }
+  .hero-cta{ display:flex; gap:14px; flex-wrap:wrap; }
+  .btn-primary{
+    background:linear-gradient(145deg, #D5502F, var(--chili) 55%, #9C3823); color:var(--paper); border:none; padding:14px 26px; border-radius:100px;
+    font-weight:600; font-size:0.95rem; cursor:pointer; transition:transform .15s ease, box-shadow .2s ease;
+    box-shadow:0 10px 26px rgba(193,67,45,0.32);
+  }
+  .btn-primary:hover{ transform:translateY(-2px); box-shadow:0 16px 34px rgba(193,67,45,0.45); }
+  .btn-ghost{
+    background:transparent; color:var(--paper); border:1px solid var(--line); padding:14px 24px;
+    border-radius:100px; font-weight:600; font-size:0.95rem; cursor:pointer;
+  }
+
+  .seal-wrap{ display:flex; justify-content:center; align-items:center; }
+  .seal{
+    width:250px; height:250px; border-radius:50%; border:1.5px dashed rgba(247,239,221,0.35);
+    display:flex; align-items:center; justify-content:center; position:relative; animation: spin 40s linear infinite;
+  }
+  .seal-inner{
+    width:194px; height:194px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, var(--ink-soft), var(--ink) 70%);
+    border:1px solid var(--line); display:flex; align-items:center; justify-content:center; animation: spin-rev 40s linear infinite;
+  }
+  @keyframes spin{ from{transform:rotate(0)} to{transform:rotate(360deg)} }
+  @keyframes spin-rev{ from{transform:rotate(0)} to{transform:rotate(-360deg)} }
+  .seal svg text{ font-family:'IBM Plex Mono',monospace; font-size:10.5px; fill:var(--paper-dim); letter-spacing:2px; }
+  .seal-center{ position:absolute; text-align:center; }
+  .seal-center .num{ font-family:'Fraunces',serif; font-size:2rem; color:var(--turmeric); }
+  .seal-center .label{ font-size:0.6rem; text-transform:uppercase; letter-spacing:0.14em; color:var(--paper-dim); }
+
+  .strip{
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:18px 0; overflow:hidden; white-space:nowrap;
+    background:linear-gradient(90deg, rgba(232,163,61,0.07), rgba(193,67,45,0.05), rgba(232,163,61,0.07));
+  }
+  .strip-track{ display:inline-flex; gap:48px; animation:scroll 22s linear infinite; }
+  .strip span{ font-family:'IBM Plex Mono',monospace; font-size:0.78rem; letter-spacing:0.08em; color:var(--paper-dim); text-transform:uppercase; }
+  @keyframes scroll{ from{transform:translateX(0)} to{transform:translateX(-50%)} }
+  @media (prefers-reduced-motion: reduce){ .seal, .seal-inner, .strip-track{ animation:none; } }
+
+  /* ---------- generic section ---------- */
+  section.block{ padding:80px 0; }
+  .section-head{ display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:40px; gap:20px; flex-wrap:wrap; }
+  .section-head h2{ font-size:1.9rem; margin:0; }
+  .section-head p{ color:var(--paper-dim); max-width:42ch; margin:8px 0 0; font-size:0.94rem; }
+
+  /* filter pills (shop) */
+  .filter-row{ display:flex; gap:8px; flex-wrap:wrap; }
+  .pill{
+    border:1px solid var(--line); background:transparent; color:var(--paper-dim); padding:8px 16px;
+    border-radius:100px; font-size:0.8rem; cursor:pointer; font-family:'IBM Plex Mono',monospace;
+  }
+  .pill.active{ background:var(--turmeric); color:var(--ink); border-color:var(--turmeric); }
+
+  .grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+  .card{
+    background:var(--ink-soft); border:1px solid var(--line); border-radius:18px; padding:22px;
+    display:flex; flex-direction:column; gap:14px; transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+    box-shadow:0 14px 30px rgba(0,0,0,0.18);
+  }
+  .card:hover{ transform:translateY(-6px); border-color:rgba(232,163,61,0.45); box-shadow:0 22px 44px rgba(0,0,0,0.32), 0 0 0 1px rgba(232,163,61,0.12), var(--ember-glow); }
+  .card-art{
+    height:130px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    background:var(--plate-glow); font-size:2.75rem; position:relative;
+    box-shadow: inset 0 -14px 24px rgba(138,86,54,0.16), inset 0 2px 0 rgba(255,255,255,0.5), 0 10px 22px rgba(0,0,0,0.25);
+  }
+  .card-art::after{
+    content:''; position:absolute; inset:8px; border-radius:9px; border:1px solid rgba(138,86,54,0.12); pointer-events:none;
+  }
+  .tag{
+    align-self:flex-start; font-size:0.64rem; text-transform:uppercase; letter-spacing:0.1em;
+    background:rgba(232,163,61,0.15); color:var(--turmeric); padding:4px 10px; border-radius:100px; font-family:'IBM Plex Mono',monospace;
+  }
+  .card h3{ font-size:1.1rem; margin:0; }
+  .card .desc{ color:var(--paper-dim); font-size:0.85rem; flex-grow:1; }
+  .card-foot{ display:flex; justify-content:space-between; align-items:center; }
+  .price{ font-family:'IBM Plex Mono',monospace; font-size:1.02rem; color:var(--turmeric); }
+  .add-btn{ background:var(--paper); color:var(--ink); border:none; padding:9px 16px; border-radius:100px; font-weight:600; font-size:0.83rem; cursor:pointer; transition:background .15s ease, box-shadow .15s ease; }
+  .add-btn:hover{ background:var(--turmeric); box-shadow:0 8px 20px rgba(232,163,61,0.35); }
+
+  section.how{ background:var(--ink-soft); border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .how-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:32px; }
+  .how-item .step{ font-family:'IBM Plex Mono',monospace; color:var(--chili); font-size:0.8rem; margin-bottom:10px; }
+  .how-item h3{ font-size:1.05rem; margin:0 0 8px; }
+  .how-item p{ color:var(--paper-dim); font-size:0.86rem; margin:0; }
+
+  /* ---------- ABOUT page ---------- */
+  .story-grid{ display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:center; }
+  .story-grid p{ color:var(--paper-dim); font-size:0.98rem; margin-bottom:16px; }
+  .timeline{ display:flex; flex-direction:column; gap:0; }
+  .tl-item{ display:flex; gap:18px; padding:18px 0; border-bottom:1px solid var(--line); }
+  .tl-item:last-child{ border-bottom:none; }
+  .tl-dot{ width:10px; height:10px; border-radius:50%; background:var(--turmeric); margin-top:6px; flex-shrink:0; }
+  .tl-item h4{ margin:0 0 4px; font-size:1rem; font-family:'Fraunces',serif; }
+  .tl-item p{ margin:0; color:var(--paper-dim); font-size:0.86rem; }
+
+  .testi-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+  .testi{ background:var(--ink-soft); border:1px solid var(--line); border-radius:16px; padding:24px; position:relative; overflow:hidden; }
+  .testi::before{
+    content:'"'; position:absolute; top:-18px; right:14px; font-family:'Fraunces',serif; font-size:5.5rem; color:rgba(232,163,61,0.1); font-style:italic; line-height:1; pointer-events:none;
+  }
+  .testi .stars{ color:var(--turmeric); letter-spacing:2px; margin-bottom:10px; font-size:0.9rem; }
+  .testi p{ color:var(--paper-dim); font-size:0.9rem; font-style:italic; margin:0 0 14px; }
+  .testi .who{ font-size:0.82rem; color:var(--turmeric); font-family:'IBM Plex Mono',monospace; }
+
+  /* ---------- SUBSCRIBE page ---------- */
+  .toggle-row{ display:inline-flex; background:var(--ink-soft); border:1px solid var(--line); border-radius:100px; padding:4px; gap:4px; margin-bottom:36px; }
+  .toggle-row button{ border:none; background:transparent; color:var(--paper-dim); padding:9px 18px; border-radius:100px; font-size:0.84rem; font-weight:600; cursor:pointer; }
+  .toggle-row button.active{ background:var(--turmeric); color:var(--ink); }
+  .tier-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:22px; }
+  .tier{ background:var(--ink-soft); border:1px solid var(--line); border-radius:20px; padding:28px; display:flex; flex-direction:column; gap:16px; position:relative; }
+  .tier.popular{ border-color:var(--turmeric); }
+  .tier-badge{ position:absolute; top:-12px; right:24px; background:var(--turmeric); color:var(--ink); font-size:0.68rem; text-transform:uppercase; letter-spacing:0.08em; padding:5px 12px; border-radius:100px; font-family:'IBM Plex Mono',monospace; font-weight:600; }
+  .tier h3{ margin:0; font-size:1.2rem; }
+  .tier .tprice{ font-family:'IBM Plex Mono',monospace; font-size:1.8rem; color:var(--turmeric); }
+  .tier .tprice span{ font-size:0.8rem; color:var(--paper-dim); font-family:'Inter',sans-serif; }
+  .tier ul{ list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:9px; flex-grow:1; }
+  .tier li{ font-size:0.86rem; color:var(--paper-dim); display:flex; gap:8px; }
+  .tier li::before{ content:'✓'; color:var(--turmeric); flex-shrink:0; }
+
+  /* ---------- CONTACT page ---------- */
+  .contact-grid{ display:grid; grid-template-columns:1fr 1fr; gap:56px; }
+  .faq-item{ border-bottom:1px solid var(--line); }
+  .faq-q{ display:flex; justify-content:space-between; align-items:center; padding:18px 0; cursor:pointer; font-weight:600; font-size:0.95rem; }
+  .faq-q .plus{ color:var(--turmeric); font-family:'IBM Plex Mono',monospace; transition:transform .2s ease; }
+  .faq-item.open .plus{ transform:rotate(45deg); }
+  .faq-a{ max-height:0; overflow:hidden; transition:max-height .25s ease; }
+  .faq-a p{ color:var(--paper-dim); font-size:0.88rem; padding-bottom:18px; margin:0; }
+  .contact-form .field{ margin-bottom:16px; }
+  .contact-form label{ display:block; font-size:0.76rem; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; color:var(--paper-dim); }
+  .contact-form input, .contact-form textarea{
+    width:100%; padding:12px 14px; border-radius:10px; border:1px solid var(--line); background:var(--ink-soft);
+    color:var(--paper); font-family:'Inter',sans-serif; font-size:0.92rem;
+  }
+  .contact-form textarea{ min-height:110px; resize:vertical; }
+  .form-success{ background:rgba(92,122,99,0.18); border:1px solid var(--sage); color:var(--paper); padding:12px 14px; border-radius:10px; font-size:0.85rem; margin-top:14px; display:none; }
+  .form-success.show{ display:block; }
+
+  footer{ padding:50px 0 34px; }
+  .foot-grid{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:20px; border-top:1px solid var(--line); padding-top:28px; }
+  footer p{ color:var(--paper-dim); font-size:0.82rem; margin:0; }
+
+  /* ---------- CART DRAWER ---------- */
+  .overlay{ position:fixed; inset:0; background:rgba(0,0,0,0.5); backdrop-filter:blur(2px); opacity:0; pointer-events:none; transition:opacity .25s ease; z-index:50; }
+  .overlay.open{ opacity:1; pointer-events:auto; }
+  .drawer{
+    position:fixed; top:0; right:0; height:100%; width:min(400px,92vw); background:var(--ink-soft); border-left:1px solid var(--line);
+    z-index:60; transform:translateX(100%); transition:transform .3s ease; display:flex; flex-direction:column;
+  }
+  .drawer.open{ transform:translateX(0); }
+  .drawer-head{ padding:22px 24px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+  .drawer-head h3{ margin:0; font-size:1.2rem; }
+  .close-btn{ background:none; border:none; color:var(--paper); font-size:1.3rem; cursor:pointer; line-height:1; }
+  .drawer-body{ flex:1; overflow-y:auto; padding:20px 24px; display:flex; flex-direction:column; gap:16px; }
+  .empty-note{ color:var(--paper-dim); font-size:0.9rem; text-align:center; margin-top:40px; }
+  .line-item{ display:flex; gap:12px; align-items:center; }
+  .line-thumb{ width:52px; height:52px; border-radius:10px; background:var(--paper); flex-shrink:0; display:flex;align-items:center;justify-content:center; font-size:1.4rem; }
+  .line-info{ flex:1; }
+  .line-info .nm{ font-size:0.9rem; font-weight:600; }
+  .line-info .pr{ font-family:'IBM Plex Mono',monospace; font-size:0.78rem; color:var(--paper-dim); }
+  .qty-ctrl{ display:flex; align-items:center; gap:8px; }
+  .qty-ctrl button{ width:24px; height:24px; border-radius:50%; border:1px solid var(--line); background:transparent; color:var(--paper); cursor:pointer; font-size:0.9rem; display:flex;align-items:center;justify-content:center; }
+  .drawer-foot{ border-top:1px solid var(--line); padding:20px 24px 26px; }
+  .total-row{ display:flex; justify-content:space-between; margin-bottom:16px; font-family:'IBM Plex Mono',monospace; }
+  .checkout-btn{ width:100%; background:var(--chili); color:var(--paper); border:none; padding:14px; border-radius:100px; font-weight:600; font-size:0.95rem; cursor:pointer; }
+  .checkout-btn:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  /* ---------- CHECKOUT MODAL ---------- */
+  .modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(3px); display:none; align-items:center; justify-content:center; z-index:70; padding:20px; }
+  .modal-overlay.open{ display:flex; }
+  .modal{ background:var(--paper); color:var(--ink); border-radius:20px; padding:32px; width:100%; max-width:440px; box-shadow:var(--shadow); max-height:90vh; overflow-y:auto; }
+  .modal h3{ margin:0 0 4px; font-size:1.4rem; }
+  .modal .note{ color:var(--cinnamon); font-size:0.8rem; margin-bottom:22px; }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:0.76rem; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px; color:var(--cinnamon); }
+  .field input{ width:100%; padding:11px 12px; border-radius:10px; border:1px solid rgba(20,38,31,0.18); font-family:'Inter',sans-serif; font-size:0.92rem; background:#fff; }
+  .field-row{ display:flex; gap:12px; }
+  .field-row .field{ flex:1; }
+  .pay-btn{ width:100%; background:var(--ink); color:var(--paper); border:none; padding:14px; border-radius:100px; font-weight:600; font-size:0.95rem; cursor:pointer; margin-top:6px; }
+  .pay-btn:disabled{ opacity:0.5; }
+  .demo-flag{ background:rgba(193,67,45,0.1); border:1px solid rgba(193,67,45,0.25); color:var(--chili); font-size:0.75rem; padding:10px 12px; border-radius:10px; margin-top:16px; line-height:1.4; }
+  .success-view{ text-align:center; padding:20px 0; }
+  .success-view .check{ font-size:2.6rem; margin-bottom:12px; }
+  .success-view h3{ margin-bottom:8px; }
+  .success-view p{ color:var(--cinnamon); font-size:0.9rem; margin-bottom:22px; }
+
+  @media (max-width:860px){
+    .hero-grid{ grid-template-columns:1fr; } .seal-wrap{ order:-1; }
+    .grid{ grid-template-columns:1fr 1fr; } .how-grid{ grid-template-columns:1fr; }
+    .story-grid, .contact-grid{ grid-template-columns:1fr; }
+    .testi-grid, .tier-grid{ grid-template-columns:1fr; }
+    .nav-links{ display:none; position:absolute; top:100%; left:0; right:0; background:var(--ink-soft); flex-direction:column; padding:12px; border-bottom:1px solid var(--line); }
+    .nav-links.open{ display:flex; }
+    .nav-burger{ display:block; }
+  }
+  @media (max-width:520px){
+    .grid{ grid-template-columns:1fr; } .field-row{ flex-direction:column; }
+  }
+  :focus-visible{ outline:2px solid var(--turmeric); outline-offset:2px; }
+
+  /* ---------- INTRO SPLASH ---------- */
+  .intro-overlay{
+    position:fixed; inset:0; background:var(--ink); z-index:200;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px;
+  }
+  .intro-plate{ position:relative; width:230px; height:230px; }
+  .plate-base{
+    position:absolute; inset:0; border-radius:50%;
+    background: radial-gradient(circle at 38% 32%, var(--paper), var(--paper-dim) 72%);
+    box-shadow: 0 25px 60px rgba(0,0,0,0.45);
+  }
+  .bite{
+    position:absolute; top:50%; left:50%; margin:-1.1em 0 0 -1.1em;
+    width:2.2em; height:2.2em; font-size:2rem; line-height:1;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .intro-brand{ font-family:'Fraunces',serif; font-size:1.5rem; color:var(--paper); }
+  .intro-tag{ font-size:0.78rem; color:var(--paper-dim); text-transform:uppercase; letter-spacing:0.1em; }
+
+  /* hero elements start hidden; GSAP reveals them after intro (JS fallback also handled) */
+  .hero .eyebrow, .hero .headline, .hero .sub, .hero .hero-cta, .hero .seal-wrap{ opacity:0; }
+  .gsap-ready .hero .eyebrow, .gsap-ready .hero .headline, .gsap-ready .hero .sub,
+  .gsap-ready .hero .hero-cta, .gsap-ready .hero .seal-wrap{ opacity:1; }
+
+  /* ---------- SCROLL REVEALS (gsap.com-style entrance-on-scroll) ---------- */
+  .section-head, .card, .testi, .how-item, .tl-item, .tier, .faq-item,
+  .contact-form .field, .contact-form button, .strip{ opacity:0; }
+  .gsap-ready .section-head, .gsap-ready .card, .gsap-ready .testi, .gsap-ready .how-item,
+  .gsap-ready .tl-item, .gsap-ready .tier, .gsap-ready .faq-item,
+  .gsap-ready .contact-form .field, .gsap-ready .contact-form button, .gsap-ready .strip{ opacity:1; }
+
+  /* 3D tilt perspective for product/tier cards */
+  .grid, .tier-grid{ perspective:1200px; }
+  .card, .tier{ will-change:transform; transform-style:preserve-3d; }
+
+  /* nav gains depth once the page has scrolled */
+  nav{ transition:background .35s ease, box-shadow .35s ease, border-color .35s ease; }
+  nav.scrolled{ background:rgba(20,38,31,0.97); box-shadow:0 12px 34px rgba(0,0,0,0.32); border-bottom-color:rgba(247,239,221,0.22); }
+
+  /* magnetic buttons need a positioning context that won't fight GSAP's transform */
+  .btn-primary, .btn-ghost, .cart-btn, .add-btn{ will-change:transform; }
+
+  /* soft cursor glow that follows the pointer in the hero, gsap.com-style */
+  .cursor-glow{
+    position:fixed; top:0; left:0; width:420px; height:420px; border-radius:50%; pointer-events:none; z-index:1;
+    background:radial-gradient(circle, rgba(232,163,61,0.16), rgba(232,163,61,0) 70%);
+    transform:translate(-50%,-50%); opacity:0; transition:opacity .3s ease;
+  }
+  header.hero{ z-index:2; }
+  header.hero .wrap{ position:relative; z-index:2; }
+  @media (max-width:860px){ .cursor-glow{ display:none; } }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://www.payhere.lk/lib/payhere.js"></script>
+</head>
+<body>
+
+<div class="intro-overlay" id="introOverlay">
+  <div class="intro-plate" id="introPlate">
+    <div class="plate-base" id="plateBase"></div>
+    <div class="bite" id="bite0">🌀</div>
+    <div class="bite" id="bite1">🫘</div>
+    <div class="bite" id="bite2">🥭</div>
+    <div class="bite" id="bite3">❄️</div>
+    <div class="bite" id="bite4">🌶️</div>
+    <div class="bite" id="bite5">🧂</div>
+  </div>
+  <div class="intro-brand" id="introBrand">RasaBox</div>
+  <div class="intro-tag mono" id="introTag">plating your bites…</div>
+</div>
+
+<nav>
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span><span class="display">RasaBox</span></div>
+    <div class="nav-links" id="navLinks">
+      <a data-page="shop" onclick="showPage('shop')">Shop</a>
+      <a data-page="about" onclick="showPage('about')">Our Story</a>
+      <a data-page="subscribe" onclick="showPage('subscribe')">RasaBox Club</a>
+      <a data-page="contact" onclick="showPage('contact')">Contact</a>
+    </div>
+    <div class="nav-right">
+      <button class="cart-btn" onclick="openCart()">Cart <span class="cart-count" id="cartCount">0</span></button>
+      <button class="nav-burger" onclick="document.getElementById('navLinks').classList.toggle('open')">☰</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ============ SHOP PAGE ============ -->
+<div class="page active" id="page-shop">
+  <header class="hero">
+    <div class="cursor-glow" id="cursorGlow"></div>
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow">Ceylon Bites Co. · Est. Negombo</span>
+        <h1 class="headline">Short eats,<br>delivered <em>islandwide.</em></h1>
+        <p class="sub">Small-batch murukku, kadala mixture and spice-tin classics — packed fresh and couriered to any district in Sri Lanka. Worldwide shipping is next.</p>
+        <div class="hero-cta">
+          <button class="btn-primary" onclick="document.getElementById('shopGrid').scrollIntoView({behavior:'smooth'})">Shop the bites</button>
+          <a class="btn-ghost" onclick="showPage('subscribe')">See RasaBox Club</a>
+        </div>
+      </div>
+      <div class="seal-wrap">
+        <div class="seal">
+          <svg width="250" height="250" viewBox="0 0 270 270">
+            <defs><path id="circlePath" d="M 135,135 m -108,0 a 108,108 0 1,1 216,0 a 108,108 0 1,1 -216,0"/></defs>
+            <text><textPath href="#circlePath" startOffset="0%">ISLANDWIDE DELIVERY · SMALL BATCH · CEYLON MADE · </textPath></text>
+          </svg>
+          <div class="seal-inner"><div class="seal-center"><div class="num">01</div><div class="label">Since 2026</div></div></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="strip">
+    <div class="strip-track">
+      <span>Delivers to all 25 districts</span><span>·</span><span>Cash on delivery available</span><span>·</span>
+      <span>Worldwide shipping launching soon</span><span>·</span><span>Family recipes, factory hygiene</span><span>·</span>
+      <span>Delivers to all 25 districts</span><span>·</span><span>Cash on delivery available</span><span>·</span>
+      <span>Worldwide shipping launching soon</span><span>·</span><span>Family recipes, factory hygiene</span><span>·</span>
+    </div>
+  </div>
+
+  <section class="block" id="shopGrid">
+    <div class="wrap">
+      <div class="section-head">
+        <div><h2>The tin lineup</h2><p>Six bites, packed fresh and couriered to your doorstep anywhere in Sri Lanka.</p></div>
+        <div class="filter-row" id="filterRow"></div>
+      </div>
+      <div class="grid" id="productGrid"></div>
+    </div>
+  </section>
+
+  <section class="block how">
+    <div class="wrap">
+      <div class="how-grid">
+        <div class="how-item"><div class="step">01 — Pack</div><h3>Sealed same day</h3><p>Every batch is sealed within 24 hours of frying or roasting, so it reaches you crisp, not stale.</p></div>
+        <div class="how-item"><div class="step">02 — Courier</div><h3>Handed to our delivery partner</h3><p>Orders go out with a trusted islandwide courier — Colombo, Kandy, Jaffna, Galle, everywhere in between.</p></div>
+        <div class="how-item"><div class="step">03 — Doorstep</div><h3>1–3 days, anywhere on the island</h3><p>A tracking update goes out the moment your order is out for delivery. Worldwide shipping is next on the roadmap.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block how" style="border-top:none;">
+    <div class="wrap">
+      <div class="section-head">
+        <div><h2>What customers are saying</h2><p>A few notes from islandwide orders so far.</p></div>
+      </div>
+      <div class="testi-grid">
+        <div class="testi">
+          <div class="stars">★★★★★</div>
+          <p>"Ordered Tuesday evening, kadala mixture eka reached Kandy by Thursday morning. Fresh, and the packing held up perfectly."</p>
+          <div class="who">— Ishara, Kandy</div>
+        </div>
+        <div class="testi">
+          <div class="stars">★★★★★</div>
+          <p>"Got the murukku delivered to the office in Colombo 07, whole team asking where it's from now. Cash on delivery made it easy to try."</p>
+          <div class="who">— Nadeesha, Colombo</div>
+        </div>
+        <div class="testi">
+          <div class="stars">★★★★☆</div>
+          <p>"Delivery to Jaffna took an extra day, but the taste made up for it — the spice trio especially."</p>
+          <div class="who">— Thilina, Jaffna</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ ABOUT PAGE ============ -->
+<div class="page" id="page-about">
+  <section class="block" style="padding-top:60px;">
+    <div class="wrap story-grid">
+      <div>
+        <span class="eyebrow">Our Story</span>
+        <h2 style="font-size:2.2rem; margin:0 0 20px;">Started in a Negombo kitchen, not a factory.</h2>
+        <p>RasaBox began as tins of murukku sent along with relatives visiting other towns — everyone kept asking for more once the tin ran out. What started as favours turned into a proper pack-and-courier operation.</p>
+        <p>We still buy curry leaves, coconut and chilies from the same handful of growers near the coast, and everything is fried or roasted in small batches rather than run through an industrial line.</p>
+        <p>Right now we're focused on doing islandwide delivery properly — every district, on time, tasting like home. Worldwide shipping is the next chapter, once the local side is running smoothly.</p>
+      </div>
+      <div class="timeline">
+        <div class="tl-item"><div class="tl-dot"></div><div><h4>Farm</h4><p>Curry leaf, chili and coconut sourced from growers within 40km of Negombo.</p></div></div>
+        <div class="tl-item"><div class="tl-dot"></div><div><h4>Kitchen</h4><p>Small batches fried or roasted to order, never sitting more than a day before packing.</p></div></div>
+        <div class="tl-item"><div class="tl-dot"></div><div><h4>Pack</h4><p>Sealed pouches with oxygen absorbers, tested for a 6-month shelf life.</p></div></div>
+        <div class="tl-item"><div class="tl-dot"></div><div><h4>Deliver — islandwide</h4><p>Handed to a courier partner and out to all 25 districts, 1–3 days.</p></div></div>
+        <div class="tl-item"><div class="tl-dot" style="background:var(--sage);"></div><div><h4>Ship — worldwide (coming soon)</h4><p>Export registration and international courier partners are next on the roadmap.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block how">
+    <div class="wrap">
+      <div class="section-head"><div><h2>What customers say</h2><p>Real feedback from islandwide orders — names and towns kept, nothing else changed.</p></div></div>
+      <div class="testi-grid">
+        <div class="testi"><div class="stars">★★★★★</div><p>"The murukku arrived crunchy, not a single broken piece — didn't expect that from a courier delivery."</p><div class="who">— Sanduni, Galle</div></div>
+        <div class="testi"><div class="stars">★★★★★</div><p>"Ordered the Achcharu Mix for my mother's birthday in Kurunegala, she said it tasted exactly like her own recipe."</p><div class="who">— Ruwan, Kurunegala</div></div>
+        <div class="testi"><div class="stars">★★★★☆</div><p>"Packaging held up fine on the bus route to Batticaloa, and the WhatsApp updates meant no guessing games."</p><div class="who">— Priyanka, Batticaloa</div></div>
+        <div class="testi"><div class="stars">★★★★★</div><p>"Kokis eka New Year season ekata order kalā, festival table ekatama match una. Delivery eka time ekata thibba."</p><div class="who">— Chamodi, Anuradhapura</div></div>
+        <div class="testi"><div class="stars">★★★★☆</div><p>"Devilled cashew eka spicy widihatama hondai, but packaging eka poddak dahaduwa transit eken. Taste eka ekath top."</p><div class="who">— Harsha, Ratnapura</div></div>
+        <div class="testi"><div class="stars">★★★★★</div><p>"First time ordering online snacks like meka, but cash on delivery eka thibba nisa trust karanna easy una."</p><div class="who">— Dilani, Matara</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ SUBSCRIBE PAGE ============ -->
+<div class="page" id="page-subscribe">
+  <section class="block" style="padding-top:60px;">
+    <div class="wrap">
+      <div class="section-head">
+        <div><h2>RasaBox Club</h2><p>A recurring tin of bites, picked fresh each cycle — cancel any time.</p></div>
+      </div>
+      <div class="toggle-row">
+        <button id="btnMonthly" class="active" onclick="setBilling('monthly')">Monthly</button>
+        <button id="btnQuarterly" onclick="setBilling('quarterly')">Quarterly · save 12%</button>
+      </div>
+      <div class="tier-grid" id="tierGrid"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ CONTACT PAGE ============ -->
+<div class="page" id="page-contact">
+  <section class="block" style="padding-top:60px;">
+    <div class="wrap contact-grid">
+      <div>
+        <span class="eyebrow">FAQ</span>
+        <h2 style="font-size:1.9rem; margin:0 0 20px;">Before you order</h2>
+        <div id="faqList"></div>
+      </div>
+      <div>
+        <span class="eyebrow">Get in touch</span>
+        <h2 style="font-size:1.9rem; margin:0 0 20px;">Ask us anything</h2>
+        <form class="contact-form" id="contactForm" onsubmit="submitContact(event)">
+          <div class="field"><label>Name</label><input required id="ctName" placeholder="Your name"></div>
+          <div class="field"><label>Email</label><input required type="email" id="ctEmail" placeholder="you@example.com"></div>
+          <div class="field"><label>Message</label><textarea required id="ctMsg" placeholder="Shipping question, bulk order, anything…"></textarea></div>
+          <button class="btn-primary" type="submit" style="width:100%;">Send message</button>
+          <div class="form-success" id="ctSuccess">Thanks — this is a demo form, so nothing was actually sent, but a live version would email your team here.</div>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-grid">
+      <p>RasaBox — islandwide snack delivery, packed in Negombo. Worldwide shipping coming soon.</p>
+      <p class="mono">DEMO STOREFRONT — NOT A LIVE PAYMENT SYSTEM</p>
+    </div>
+  </div>
+</footer>
+
+<!-- Cart Drawer -->
+<div class="overlay" id="overlay" onclick="closeCart()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head"><h3>Your box</h3><button class="close-btn" onclick="closeCart()">&times;</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot">
+    <div class="total-row"><span>Subtotal</span><span id="cartTotal">$0.00</span></div>
+    <button class="checkout-btn" id="checkoutBtn" onclick="openCheckout()" disabled>Checkout</button>
+  </div>
+</div>
+
+<!-- Checkout Modal -->
+<div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalContent"></div></div>
+
+<script>
+const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hasGSAP = typeof gsap !== 'undefined' && !prefersReducedMotion;
+const hasScrollTrigger = hasGSAP && typeof ScrollTrigger !== 'undefined';
+if(hasScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+
+/* ---------- ROUTING (GSAP page transitions) ---------- */
+function showPage(name){
+  const current = document.querySelector('.page.active');
+  const target = document.getElementById('page-'+name);
+  if(!target || current === target) return;
+  document.querySelectorAll('.nav-links a').forEach(a=>a.classList.toggle('active', a.dataset.page===name));
+  document.getElementById('navLinks').classList.remove('open');
+  history.replaceState(null,'','#'+name);
+
+  if(hasGSAP && current){
+    gsap.to(current, {opacity:0, y:-18, duration:0.28, ease:'power2.in', onComplete:()=>{
+      current.classList.remove('active');
+      target.classList.add('active');
+      window.scrollTo({top:0, behavior:'auto'});
+      gsap.fromTo(target, {opacity:0, y:18}, {opacity:1, y:0, duration:0.45, ease:'power2.out', onComplete:()=>initReveals(target)});
+    }});
+  } else {
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    target.classList.add('active');
+    window.scrollTo({top:0, behavior:'auto'});
+  }
+}
+
+/* ---------- SCROLL REVEALS (gsap.com-style entrance-on-scroll) ---------- */
+let pageTriggers = [];
+function initReveals(scope){
+  if(!hasScrollTrigger) return;
+  scope = scope || document;
+  pageTriggers.forEach(t=>t.kill());
+  pageTriggers = [];
+  const groups = [
+    {sel:'.section-head', stagger:0.1},
+    {sel:'#productGrid .card', stagger:0.08},
+    {sel:'.how-grid .how-item', stagger:0.12},
+    {sel:'.testi-grid .testi', stagger:0.1},
+    {sel:'.timeline .tl-item', stagger:0.08},
+    {sel:'#tierGrid .tier', stagger:0.12},
+    {sel:'#faqList .faq-item', stagger:0.06},
+    {sel:'.contact-form .field, .contact-form button', stagger:0.06},
+    {sel:'.strip', stagger:0}
+  ];
+  groups.forEach(g=>{
+    const els = scope.querySelectorAll(g.sel);
+    if(!els.length) return;
+    gsap.set(els, {y:28, opacity:0});
+    const batch = ScrollTrigger.batch(els, {
+      start:'top 88%',
+      onEnter: batchEls => gsap.to(batchEls, {y:0, opacity:1, duration:0.6, ease:'power3.out', stagger:g.stagger})
+    });
+    pageTriggers.push(...batch);
+  });
+  ScrollTrigger.refresh();
+}
+
+/* ---------- PARALLAX + NAV DEPTH + CURSOR GLOW ---------- */
+function initScrollFx(){
+  if(hasScrollTrigger){
+    gsap.to('.seal-wrap', {
+      yPercent:14, rotation:6, ease:'none',
+      scrollTrigger:{ trigger:'.hero', start:'top top', end:'bottom top', scrub:true }
+    });
+  }
+  window.addEventListener('scroll', ()=>{
+    document.querySelector('nav').classList.toggle('scrolled', window.scrollY > 10);
+  }, {passive:true});
+
+  const glow = document.getElementById('cursorGlow');
+  if(glow && hasGSAP){
+    const heroEl = document.querySelector('header.hero');
+    const move = gsap.quickTo(glow, 'x', {duration:0.5, ease:'power3.out'});
+    const movey = gsap.quickTo(glow, 'y', {duration:0.5, ease:'power3.out'});
+    heroEl.addEventListener('mousemove', e=>{
+      glow.style.opacity = 1;
+      move(e.clientX); movey(e.clientY);
+    });
+    heroEl.addEventListener('mouseleave', ()=>{ glow.style.opacity = 0; });
+  }
+}
+
+/* ---------- MAGNETIC BUTTONS + CARD TILT ---------- */
+function magnetize(selector, strength){
+  if(!hasGSAP) return;
+  strength = strength || 0.3;
+  document.querySelectorAll(selector).forEach(btn=>{
+    if(btn.dataset.magnetized) return;
+    btn.dataset.magnetized = '1';
+    btn.addEventListener('mousemove', e=>{
+      const r = btn.getBoundingClientRect();
+      const x = (e.clientX - r.left - r.width/2) * strength;
+      const y = (e.clientY - r.top - r.height/2) * strength;
+      gsap.to(btn, {x, y, duration:0.3, ease:'power2.out'});
+    });
+    btn.addEventListener('mouseleave', ()=>{
+      gsap.to(btn, {x:0, y:0, duration:0.5, ease:'elastic.out(1,0.4)'});
+    });
+  });
+}
+function bindCardTilt(selector){
+  if(!hasGSAP) return;
+  document.querySelectorAll(selector).forEach(card=>{
+    if(card.dataset.tilted) return;
+    card.dataset.tilted = '1';
+    card.addEventListener('mousemove', e=>{
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      gsap.to(card, {rotateY:px*10, rotateX:-py*10, transformPerspective:700, duration:0.4, ease:'power2.out'});
+    });
+    card.addEventListener('mouseleave', ()=>{
+      gsap.to(card, {rotateY:0, rotateX:0, duration:0.5, ease:'power3.out'});
+    });
+  });
+}
+
+/* ---------- INTRO PLATE ANIMATION ---------- */
+function heroEntrance(){
+  document.body.classList.add('gsap-ready');
+  if(!hasGSAP) return;
+  const tl = gsap.timeline();
+  tl.fromTo('.hero .eyebrow', {y:24,opacity:0}, {y:0,opacity:1,duration:0.5,ease:'power3.out'})
+    .fromTo('.hero .headline', {y:24,opacity:0}, {y:0,opacity:1,duration:0.6,ease:'power3.out'}, '-=0.3')
+    .fromTo('.hero .sub', {y:20,opacity:0}, {y:0,opacity:1,duration:0.5,ease:'power3.out'}, '-=0.3')
+    .fromTo('.hero .hero-cta', {y:16,opacity:0}, {y:0,opacity:1,duration:0.45,ease:'power3.out'}, '-=0.25')
+    .fromTo('.hero .seal-wrap', {scale:0.82,opacity:0}, {scale:1,opacity:1,duration:0.7,ease:'back.out(1.5)'}, '-=0.55');
+}
+
+function playIntro(){
+  const overlay = document.getElementById('introOverlay');
+  if(!hasGSAP){ overlay.style.display='none'; heroEntrance(); return; }
+
+  const bites = ['#bite0','#bite1','#bite2','#bite3','#bite4','#bite5'];
+  const radius = 64;
+  gsap.set('#plateBase', {scale:0.4, opacity:0});
+  bites.forEach((sel,i)=>{
+    gsap.set(sel, {x:(Math.random()-0.5)*window.innerWidth*0.7, y:-(window.innerHeight*0.4)-Math.random()*120, opacity:0, scale:0, rotation:(Math.random()-0.5)*180});
+  });
+  gsap.set(['#introBrand','#introTag'], {y:14, opacity:0});
+
+  const tl = gsap.timeline({ onComplete:()=>{
+    gsap.to(overlay, {opacity:0, scale:1.04, duration:0.55, ease:'power2.inOut', onComplete:()=>{
+      overlay.style.display='none';
+      heroEntrance();
+    }});
+  }});
+
+  tl.to('#plateBase', {scale:1, opacity:1, duration:0.55, ease:'power2.out'});
+  bites.forEach((sel,i)=>{
+    const angle = (i/6) * Math.PI * 2;
+    tl.to(sel, {x:Math.cos(angle)*radius, y:Math.sin(angle)*radius, opacity:1, scale:1, rotation:0, duration:0.75, ease:'back.out(1.7)'}, i===0 ? '-=0.15' : '-=0.62');
+  });
+  tl.to(['#introBrand','#introTag'], {y:0, opacity:1, duration:0.45, stagger:0.1, ease:'power2.out'}, '-=0.3');
+  tl.to({}, {duration:0.5}); // brief hold so the plate is readable
+}
+
+window.addEventListener('DOMContentLoaded', ()=>{
+  const initial = location.hash ? location.hash.replace('#','') : 'shop';
+  const initialName = ['shop','about','subscribe','contact'].includes(initial) ? initial : 'shop';
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const initialPage = document.getElementById('page-'+initialName);
+  initialPage.classList.add('active');
+  document.querySelectorAll('.nav-links a').forEach(a=>a.classList.toggle('active', a.dataset.page===(initial||'shop')));
+  playIntro();
+  initScrollFx();
+  magnetize('.btn-primary, .btn-ghost, .cart-btn');
+  initReveals(initialPage);
+});
+
+
+/* ---------- PRODUCTS ---------- */
+/* Set this to your deployed backend URL, e.g. 'https://api.rasabox.lk/api' */
+const API_BASE = 'http://localhost:4000/api';
+let usingLiveApi = false;
+
+const FALLBACK_EMOJI = { murukku:'🌀', kadala:'🫘', achcharu:'🥭', kokis:'❄️', cashew:'🌶️', spicebox:'🧂' };
+
+const DEMO_PRODUCTS = [
+  {id:'murukku', db_id:null, name:'Murukku Twist', tag:'crunch', price:9.5, emoji:'🌀', image:null, desc:'Rice-flour spirals fried till they snap, dusted with chili salt.'},
+  {id:'kadala', db_id:null, name:'Kadala Badun', tag:'roasted', price:8.0, emoji:'🫘', image:null, desc:'Slow-roasted chickpea mixture with curry leaf and coconut sambol.'},
+  {id:'achcharu', db_id:null, name:'Achcharu Mix', tag:'tangy', price:10.5, emoji:'🥭', image:null, desc:'Sun-dried fruit pickled in chili and vinegar — sweet, sour, sharp.'},
+  {id:'kokis', db_id:null, name:'Kokis Rosette', tag:'festive', price:11.0, emoji:'❄️', image:null, desc:'Rice-flour rosettes fried in coconut oil, New Year table classic.'},
+  {id:'cashew', db_id:null, name:'Devilled Cashew', tag:'roasted', price:13.5, emoji:'🌶️', image:null, desc:'Whole cashews tossed in a dry chili-onion glaze, no oil pooling.'},
+  {id:'spicebox', db_id:null, name:'Spice Rub Trio', tag:'pantry', price:16.0, emoji:'🧂', image:null, desc:'Three tins — roasted curry powder, chili flakes, rampe salt.'}
+];
+let PRODUCTS = DEMO_PRODUCTS;
+
+async function loadProducts(){
+  try{
+    const res = await fetch(API_BASE + '/products');
+    if(!res.ok) throw new Error('API responded with ' + res.status);
+    const data = await res.json();
+    if(Array.isArray(data) && data.length){
+      PRODUCTS = data.map(p => ({
+        id: p.slug,
+        db_id: p.id,
+        name: p.name,
+        tag: p.tag || 'bites',
+        price: Number(p.price),
+        emoji: FALLBACK_EMOJI[p.slug] || '🍽️',
+        image: p.image_path ? (API_BASE.replace(/\/api\/?$/,'') + p.image_path) : null,
+        desc: p.description || ''
+      }));
+      usingLiveApi = true;
+    }
+  }catch(err){
+    console.warn('RasaBox API not reachable — showing local demo products instead.', err);
+    usingLiveApi = false;
+  }
+  renderFilters();
+  renderProducts();
+}
+
+let activeFilter = 'all';
+function renderFilters(){
+  const tags = ['all', ...new Set(PRODUCTS.map(p=>p.tag))];
+  document.getElementById('filterRow').innerHTML = tags.map(t=>
+    `<button class="pill ${t===activeFilter?'active':''}" onclick="setFilter('${t}')">${t}</button>`
+  ).join('');
+}
+function setFilter(t){ activeFilter = t; renderFilters(); renderProducts(); }
+function renderProducts(){
+  const list = activeFilter==='all' ? PRODUCTS : PRODUCTS.filter(p=>p.tag===activeFilter);
+  document.getElementById('productGrid').innerHTML = list.map(p => `
+    <div class="card">
+      <span class="tag">${p.tag}</span>
+      <div class="card-art">${p.image ? `<img src="${p.image}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;">` : p.emoji}</div>
+      <h3>${p.name}</h3>
+      <p class="desc">${p.desc}</p>
+      <div class="card-foot"><span class="price">$${p.price.toFixed(2)}</span><button class="add-btn" onclick="addToCart('${p.id}')">Add</button></div>
+    </div>
+  `).join('');
+  const cards = document.querySelectorAll('#productGrid .card');
+  bindCardTilt('#productGrid .card');
+  magnetize('#productGrid .add-btn', 0.2);
+  if(hasGSAP){ gsap.fromTo(cards, {y:22, opacity:0}, {y:0, opacity:1, duration:0.5, ease:'power3.out', stagger:0.06}); }
+}
+
+/* ---------- SUBSCRIPTION TIERS ---------- */
+const TIERS = [
+  {id:'sub-taster', name:'Taster', desc:'One pouch, pick a new bite every cycle.', monthly:9, quarterly:24, perks:['1 pouch per cycle','Free shipping over $30','Cancel anytime']},
+  {id:'sub-family', name:'Family Box', desc:'Three pouches — a mix chosen for you.', monthly:24, quarterly:63, perks:['3 pouches per cycle','Free shipping always','Swap flavours anytime'], popular:true},
+  {id:'sub-feast', name:'Feast Box', desc:'Six pouches plus a spice tin.', monthly:42, quarterly:111, perks:['6 pouches + 1 spice tin','Priority shipping','Early access to new bites']}
+];
+let billing = 'monthly';
+function setBilling(mode){
+  billing = mode;
+  document.getElementById('btnMonthly').classList.toggle('active', mode==='monthly');
+  document.getElementById('btnQuarterly').classList.toggle('active', mode==='quarterly');
+  renderTiers();
+}
+function renderTiers(){
+  document.getElementById('tierGrid').innerHTML = TIERS.map(t=>{
+    const price = billing==='monthly' ? t.monthly : t.quarterly;
+    const cadence = billing==='monthly' ? '/ month' : '/ quarter';
+    return `
+    <div class="tier ${t.popular?'popular':''}">
+      ${t.popular ? '<div class="tier-badge">Most picked</div>' : ''}
+      <h3>${t.name}</h3>
+      <p style="color:var(--paper-dim); font-size:0.86rem; margin:0;">${t.desc}</p>
+      <div class="tprice">$${price} <span>${cadence}</span></div>
+      <ul>${t.perks.map(p=>`<li>${p}</li>`).join('')}</ul>
+      <button class="add-btn" style="align-self:stretch; padding:12px;" onclick="addSubToCart('${t.id}', ${price}, '${t.name} (${billing})')">Join this tier</button>
+    </div>`;
+  }).join('');
+  bindCardTilt('#tierGrid .tier');
+  magnetize('#tierGrid .add-btn', 0.15);
+}
+function addSubToCart(id, price, label){
+  if(!cart[id]) cart[id] = {qty:0, name:label, price:price, emoji:'📦'};
+  cart[id].qty += 1;
+  renderCart(); openCart();
+}
+
+/* ---------- FAQ ---------- */
+const FAQS = [
+  {q:'How long does delivery take?', a:'1–3 business days to anywhere in Sri Lanka, depending on the district. Colombo and suburbs are usually next-day.'},
+  {q:'Do you deliver to my area?', a:'Yes — we currently deliver to all 25 districts islandwide through our courier partner. Worldwide shipping is on the roadmap next.'},
+  {q:'What payment methods do you accept?', a:'Card payment at checkout, or cash on delivery for islandwide orders.'},
+  {q:'Any allergens to know about?', a:'Most bites contain coconut, cashew or gram flour — full allergen list is on each pouch label.'},
+  {q:'Can I return a damaged order?', a:'Yes — send a photo within 7 days of delivery and we replace or refund it.'}
+];
+function renderFaq(){
+  document.getElementById('faqList').innerHTML = FAQS.map((f,i)=>`
+    <div class="faq-item" id="faq-${i}">
+      <div class="faq-q" onclick="toggleFaq(${i})"><span>${f.q}</span><span class="plus">+</span></div>
+      <div class="faq-a" id="faq-a-${i}"><p>${f.a}</p></div>
+    </div>
+  `).join('');
+}
+function toggleFaq(i){
+  const item = document.getElementById('faq-'+i);
+  const body = document.getElementById('faq-a-'+i);
+  const isOpen = item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(el=>el.classList.remove('open'));
+  document.querySelectorAll('.faq-a').forEach(el=>el.style.maxHeight = null);
+  if(!isOpen){ item.classList.add('open'); body.style.maxHeight = body.scrollHeight+'px'; }
+}
+function submitContact(e){
+  e.preventDefault();
+  document.getElementById('ctSuccess').classList.add('show');
+  document.getElementById('contactForm').reset();
+}
+
+/* ---------- CART ---------- */
+let cart = {}; // id -> {qty, name?, price?, emoji?}  (products resolved from PRODUCTS; subs carry their own data)
+function addToCart(id){
+  if(!cart[id]) cart[id] = {qty:0};
+  cart[id].qty += 1;
+  renderCart(); openCart();
+}
+function changeQty(id, delta){
+  if(!cart[id]) return;
+  cart[id].qty += delta;
+  if(cart[id].qty <= 0) delete cart[id];
+  renderCart();
+}
+function resolveItem(id, data){
+  const p = PRODUCTS.find(p=>p.id===id);
+  if(p) return {name:p.name, price:p.price, emoji:p.emoji, image:p.image};
+  return {name:data.name, price:data.price, emoji:data.emoji||'📦', image:null};
+}
+function cartTotalValue(){
+  return Object.entries(cart).reduce((sum,[id,d])=>sum + resolveItem(id,d).price*d.qty, 0);
+}
+function renderCart(){
+  const body = document.getElementById('drawerBody');
+  const entries = Object.entries(cart);
+  const count = entries.reduce((s,[,d])=>s+d.qty,0);
+  document.getElementById('cartCount').textContent = count;
+  document.getElementById('cartTotal').textContent = '$'+cartTotalValue().toFixed(2);
+  document.getElementById('checkoutBtn').disabled = count===0;
+  if(entries.length===0){ body.innerHTML = '<p class="empty-note">Your box is empty — add a few bites.</p>'; return; }
+  body.innerHTML = entries.map(([id,d])=>{
+    const it = resolveItem(id,d);
+    return `
+      <div class="line-item">
+        <div class="line-thumb">${it.image ? `<img src="${it.image}" alt="${it.name}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;">` : it.emoji}</div>
+        <div class="line-info"><div class="nm">${it.name}</div><div class="pr">$${it.price.toFixed(2)}</div></div>
+        <div class="qty-ctrl"><button onclick="changeQty('${id}',-1)">−</button><span class="mono">${d.qty}</span><button onclick="changeQty('${id}',1)">+</button></div>
+      </div>`;
+  }).join('');
+}
+function openCart(){ document.getElementById('overlay').classList.add('open'); document.getElementById('drawer').classList.add('open'); }
+function closeCart(){ document.getElementById('overlay').classList.remove('open'); document.getElementById('drawer').classList.remove('open'); }
+
+/* ---------- CHECKOUT ---------- */
+function openCheckout(){
+  const modal = document.getElementById('modalContent');
+  const total = cartTotalValue().toFixed(2);
+  modal.innerHTML = `
+    <h3>Checkout</h3>
+    <div class="note">Total: $${total} · islandwide delivery in 1–3 days</div>
+    <div class="field"><label>Full name</label><input id="cName" placeholder="Kasun Perera"></div>
+    <div class="field"><label>Email</label><input id="cEmail" type="email" placeholder="you@example.com"></div>
+    <div class="field"><label>Delivery address</label><input id="cAddr" placeholder="Street, city, district"></div>
+    ${usingLiveApi ? `
+    <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; color:var(--cinnamon); margin:12px 0 4px;">
+      <input type="checkbox" id="cCreateAccount"> Save my details for next time
+    </label>
+    <div class="field" id="cPassField" style="display:none;"><label>Create a password</label><input id="cPassword" type="password" placeholder="At least 8 characters"></div>
+    ` : `
+    <div class="field"><label>Card number</label><input id="cCard" placeholder="4242 4242 4242 4242" maxlength="19"></div>
+    <div class="field-row">
+      <div class="field"><label>Expiry</label><input id="cExp" placeholder="MM/YY" maxlength="5"></div>
+      <div class="field"><label>CVC</label><input id="cCvc" placeholder="123" maxlength="3"></div>
+    </div>`}
+    <button class="pay-btn" id="payBtn" onclick="${usingLiveApi ? 'startRealCheckout()' : 'submitPayment()'}">Pay $${total}</button>
+    <div class="demo-flag">${usingLiveApi
+      ? 'Payments are processed by PayHere on their own hosted page — your card details never touch this site. Your order is saved to MySQL.'
+      : "Backend not reachable — showing a front-end demo only. Set API_BASE and run rasabox-backend to enable real MySQL orders + PayHere payments."}</div>
+  `;
+  const accountToggle = document.getElementById('cCreateAccount');
+  if(accountToggle){
+    accountToggle.addEventListener('change', e=>{
+      document.getElementById('cPassField').style.display = e.target.checked ? 'block' : 'none';
+    });
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeCheckout(){ document.getElementById('modalOverlay').classList.remove('open'); }
+
+/* ---------- REAL CHECKOUT (backend + PayHere) ---------- */
+async function startRealCheckout(){
+  const btn = document.getElementById('payBtn');
+  const name = document.getElementById('cName').value.trim();
+  const email = document.getElementById('cEmail').value.trim();
+  const address = document.getElementById('cAddr').value.trim();
+  if(!name || !email || !address){
+    btn.textContent = 'Fill in all fields';
+    setTimeout(()=>{ btn.textContent = `Pay $${cartTotalValue().toFixed(2)}`; }, 1400);
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Placing order…';
+
+  let clientId = null;
+  const createAccount = document.getElementById('cCreateAccount')?.checked;
+  if(createAccount){
+    const password = document.getElementById('cPassword').value;
+    if(password && password.length >= 8){
+      try{
+        const res = await fetch(API_BASE + '/clients/register', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({full_name:name, email, address, password})
+        });
+        const data = await res.json();
+        if(res.ok) clientId = data.client.id;
+      }catch(e){ console.warn('Account creation skipped:', e); }
+    }
+  }
+
+  const items = Object.entries(cart).map(([id,d])=>{
+    const p = PRODUCTS.find(p=>p.id===id);
+    return { product_id: p ? p.db_id : null, qty: d.qty };
+  }).filter(it=>it.product_id);
+
+  try{
+    const orderRes = await fetch(API_BASE + '/orders', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ client_id:clientId, guest_name:name, guest_email:email, delivery_address:address, items })
+    });
+    const order = await orderRes.json();
+    if(!orderRes.ok) throw new Error(order.error || 'Could not place order');
+    await payWithPayHere(order.order_id, order.total, name, email, address);
+  }catch(err){
+    btn.disabled = false;
+    btn.textContent = 'Order failed — try again';
+    setTimeout(()=>{ btn.textContent = `Pay $${cartTotalValue().toFixed(2)}`; }, 1800);
+  }
+}
+
+async function payWithPayHere(orderId, amount, name, email, address){
+  if(typeof payhere === 'undefined'){
+    alert('PayHere SDK failed to load — check your internet connection and try again.');
+    return;
+  }
+  const hashRes = await fetch(API_BASE + '/payments/payhere/hash', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ order_id:orderId, amount, currency:'LKR' })
+  });
+  const hashData = await hashRes.json();
+  const nameParts = name.split(' ');
+
+  payhere.onCompleted = ()=>{
+    document.getElementById('modalContent').innerHTML = `
+      <div class="success-view">
+        <div class="check">✅</div>
+        <h3>Payment successful</h3>
+        <p>Order #${orderId} is confirmed and saved to the database.</p>
+        <button class="pay-btn" onclick="finishDemo()">Done</button>
+      </div>`;
+  };
+  payhere.onDismissed = ()=>{
+    const btn = document.getElementById('payBtn');
+    if(btn){ btn.disabled = false; btn.textContent = `Pay $${amount}`; }
+  };
+  payhere.onError = (error)=>{ alert('Payment error: ' + error); };
+
+  payhere.startPayment({
+    sandbox: true,
+    merchant_id: hashData.merchant_id,
+    order_id: String(orderId),
+    items: 'RasaBox order #' + orderId,
+    amount: hashData.amount,
+    currency: hashData.currency,
+    hash: hashData.hash,
+    first_name: nameParts[0] || name,
+    last_name: nameParts.slice(1).join(' ') || '-',
+    email, phone:'0770000000', address, city:'Colombo', country:'Sri Lanka'
+  });
+}
+
+/* ---------- DEMO CHECKOUT (used only when the backend isn't reachable) ---------- */
+function submitPayment(){
+  const btn = document.getElementById('payBtn');
+  const name = document.getElementById('cName').value.trim();
+  const card = document.getElementById('cCard').value.trim();
+  if(!name || card.replace(/\s/g,'').length < 12){
+    btn.textContent = 'Check your details';
+    setTimeout(()=>{ btn.textContent = `Pay $${cartTotalValue().toFixed(2)}`; }, 1400);
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Processing…';
+  setTimeout(()=>{
+    document.getElementById('modalContent').innerHTML = `
+      <div class="success-view">
+        <div class="check">✅</div>
+        <h3>Order placed (demo)</h3>
+        <p>${name}, your box would ship to the address on file. No real charge was made.</p>
+        <button class="pay-btn" onclick="finishDemo()">Done</button>
+      </div>`;
+  }, 1200);
+}
+function finishDemo(){ cart = {}; renderCart(); closeCheckout(); closeCart(); }
+document.getElementById('modalOverlay').addEventListener('click', (e)=>{ if(e.target.id === 'modalOverlay') closeCheckout(); });
+
+/* ---------- INIT ---------- */
+loadProducts(); // tries the MySQL-backed API first, falls back to local demo data
+renderTiers();
+renderFaq();
+renderCart();
+</script>
+
+</body>
+</html>
